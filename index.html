@@ -17,6 +17,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 22px 60px}.hero{text-align:cent
 .qrwrap{display:flex;justify-content:center;align-items:center;background:#fff;border-radius:16px;padding:14px;width:max-content;max-width:100%;margin:16px auto}.qrwrap canvas,.qrwrap img{max-width:100%;height:auto}.codebox{width:100%;min-height:92px;background:#0b1422;border:1px solid var(--line);border-radius:12px;color:#c7d7ed;padding:10px;font:12px ui-monospace,monospace;resize:vertical}.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1}.field{width:100%;background:#0b1422;border:1px solid var(--line);color:var(--text);padding:12px;border-radius:11px;margin:7px 0 12px}.muted{color:var(--muted)}.note{background:#192a3e;border:1px solid #314761;color:#bfd3eb;border-radius:12px;padding:12px;font-size:12px;margin-top:14px}.warn{border-color:#765a2d;background:#302817;color:#f5dca5}.success{border-color:#28634f;background:#142c28;color:#baf6d8}
 #scanner{position:fixed;inset:0;background:#050a12ee;z-index:10;display:grid;place-items:center;padding:18px}.scanbox{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}.scanbox video{width:100%;border-radius:12px;background:#000;max-height:55vh;object-fit:contain}.scanhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.scanhead h3{margin:0}.filelist{display:grid;gap:10px;margin-top:12px}.filecard{border:1px solid var(--line);background:#0e1929;border-radius:14px;padding:13px}.filetop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.filename{font-weight:700;overflow-wrap:anywhere}.filesize{color:var(--muted);font-size:12px}.progress{height:7px;background:#26364d;border-radius:20px;overflow:hidden;margin:10px 0 5px}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .12s}.fileactions{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}.fileactions button,.fileactions a{font-size:12px;padding:8px 11px;border-radius:9px;text-decoration:none}.fileactions a{background:#24533f;color:#c7ffe4;font-weight:700}.drop{border:1px dashed #49617f;border-radius:15px;padding:24px;text-align:center;color:var(--muted);margin-top:14px}.drop.drag{border-color:var(--cyan);background:#17323a}.footer{text-align:center;color:#72849d;font-size:12px;padding:30px 0 0}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;font-size:11px;color:var(--muted);margin:3px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.stat{background:#0e1929;border:1px solid var(--line);border-radius:12px;padding:12px}.stat span{display:block;color:var(--muted);font-size:12px}.stat b{font-size:18px;display:block}.stat small{color:var(--muted);font-size:11px}
+summary{cursor:pointer;font-weight:700;font-size:16px}input[type=range]{accent-color:var(--blue);margin:8px 0}
 @media(max-width:720px){header{padding:17px 15px}main{padding:12px 15px 42px}.hero{padding:24px 0}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:18px}.choice{flex-direction:column}.choice button{width:100%}.status{font-size:11px}}
 </style>
 </head>
@@ -33,6 +34,13 @@ main{max-width:1100px;margin:0 auto;padding:20px 22px 60px}.hero{text-align:cent
  </section>
 
  <section id="start" class="grid">
+  <article class="panel wide" id="nearby">
+   <div class="row" style="align-items:center"><div><h2>Nearby devices <span id="nbState" class="pill">Offline</span></h2><p class="sub" id="nbDesc">Devices on the same network with this page open appear here. Click one to connect, no QR code needed.</p></div><button id="nbReconnect" class="secondary" style="flex:0 0 auto">Connect</button></div>
+   <div class="row" style="margin:6px 0 10px"><input id="nbServer" class="field" style="margin:0" placeholder="Server address, e.g. 192.168.1.20:3000 (blank = this site)"><input id="nbName" class="field" style="margin:0;max-width:220px" placeholder="Your device name" maxlength="24"></div>
+   <label class="sub" style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><input type="checkbox" id="nbAuto"> Auto-accept connection requests from nearby devices</label>
+   <div id="invite" class="note success hidden"></div>
+   <div id="nbList" class="filelist"><p class="muted">Not connected to a discovery server.</p></div>
+  </article>
   <article class="panel">
    <div class="step"><div class="iconbox">💻</div><div><h2>I'm the host</h2><p>Create a connection and show its QR code to the other device.</p></div></div>
    <div class="choice"><button id="hostBtn">Create host connection</button></div>
@@ -101,7 +109,16 @@ main{max-width:1100px;margin:0 auto;padding:20px 22px 60px}.hero{text-align:cent
    <div id="files" class="filelist"><p class="muted">No transfers yet.</p></div>
   </article>
  </section>
- <div class="footer">DropLink · Files travel directly between paired devices · Keep both tabs open during transfer</div>
+ <details class="panel" id="settings" style="margin-top:18px"><summary>⚙ Speed settings</summary>
+ <p class="sub" style="margin-top:10px">These control what <b>this device sends</b>. Change them on both devices to tune both directions.</p>
+ <div class="stats">
+  <div class="stat"><span>Parallel channels</span><b id="chV">4</b><input id="setCh" type="range" min="1" max="32" value="4" style="width:100%"><small>More can help on fast links; too many can slow things down. Applies live.</small></div>
+  <div class="stat"><span>Chunk size</span><select id="setChunk" class="field" style="margin:6px 0"><option value="0">Auto (recommended)</option><option value="16">16 KB</option><option value="32">32 KB</option><option value="64">64 KB</option><option value="128">128 KB</option><option value="255">~256 KB (max)</option></select><small id="chunkEff"></small></div>
+  <div class="stat"><span>Speed limit (MB/s)</span><input id="setLimit" type="number" min="0" step="0.5" value="0" class="field" style="margin:6px 0"><small>0 = unlimited. Useful to keep your Wi-Fi usable.</small></div>
+ </div>
+ <div class="row" style="margin-top:12px"><button id="setReset" class="ghost">Reset to defaults</button></div>
+</details>
+<div class="footer">DropLink · Files travel directly between paired devices · Keep both tabs open during transfer</div>
 </main>
 
 <div id="scanner" class="hidden">
@@ -119,9 +136,11 @@ const $ = id => document.getElementById(id);
 let wl=null,pc=null, dc=null, role=null, localSignal=null, remoteSignal=null, cameraStream=null, scanLoop=0;
 let receiveQueue=Promise.resolve();
 const pendingReady=new Map(), pendingDone=new Map(), incoming=new Map(), outgoing=new Map();
-const PARALLEL=4,HIGH=2*1024*1024;
+const settings={channels:4,chunk:0,limit:0},HIGH=2*1024*1024;
+try{Object.assign(settings,JSON.parse(localStorage.getItem("droplink-settings")||"{}"))}catch(e){}
+let ws=null,myId=null,peers=new Map(),pendingTo=null,invitedBy=null,pace={t:0,b:0,l:0};
 let extra=[],tx=0,rx=0,lastTx=0,lastRx=0,poll=0;
-const chunkSize=()=>Math.max(16*1024,Math.min(128*1024,((pc&&pc.sctp&&pc.sctp.maxMessageSize)||65536)-1024));
+const chunkSize=()=>{const want=(settings.chunk||128)*1024,cap=((pc&&pc.sctp&&pc.sctp.maxMessageSize)||65536)-1024;return Math.max(4096,Math.min(want,cap,255*1024))};
 const STUN=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}];
 let gathered=[];
 
@@ -136,7 +155,7 @@ function showPair(which){
  if(which==="host"){show("hostOffer");$("pairTitle").textContent="Host connection";$("pairDesc").textContent="Share the offer QR, then scan the client's answer QR."}
  else{$("pairTitle").textContent="Join a connection";$("pairDesc").textContent="Scan or paste the host offer, then show your answer QR."}
 }
-function showTransfers(){if(!wl)navigator.wakeLock?.request("screen").then(l=>{wl=l;l.onrelease=()=>{wl=null}}).catch(()=>{});hide("start");hide("pair");show("transfer");status("Connected",true);renderFiles();if(!poll)startNet()}
+function showTransfers(){if(!wl)navigator.wakeLock?.request("screen").then(l=>{wl=l;l.onrelease=()=>{wl=null}}).catch(()=>{});hide("start");hide("pair");show("transfer");status("Connected",true);renderFiles();if(!poll)startNet();setTimeout(()=>ensureChannels(settings.channels),400)}
 function setQR(target,payload){
  const el=$(target);el.innerHTML="";
  try{
@@ -223,7 +242,7 @@ function configureChannel(ch,ctrl){
 async function createHost(){
  try{
   role="host";showPair("host");status("Preparing offer...");
-  const peer=newPeer();dc=peer.createDataChannel("droplink-files",{ordered:true});configureChannel(dc,true);for(let i=1;i<PARALLEL;i++){const x=peer.createDataChannel("droplink-data-"+i,{ordered:true});configureChannel(x,false);extra.push(x)}
+  const peer=newPeer();dc=peer.createDataChannel("droplink-files",{ordered:true});configureChannel(dc,true);
   const offer=await peer.createOffer();await peer.setLocalDescription(offer);await waitIce(peer);
   localSignal=await encodeSignal("offer",peer.localDescription);
   setQR("offerQR",localSignal);$("copyOffer").onclick=()=>copyText(localSignal);
@@ -299,10 +318,21 @@ function frame(meta,payload){
 }
 function sendMeta(meta){if(!dc||dc.readyState!=="open")throw new Error("Not connected.");dc.send(frame(meta))}
 function waitMap(map,id){return new Promise((resolve,reject)=>{const t=setTimeout(()=>{map.delete(id);reject(new Error("The other device did not respond."))},10*60*1000);map.set(id,value=>{clearTimeout(t);resolve(value)})})}
+async function throttle(n){
+ const lim=settings.limit*1048576;if(!lim){pace.l=0;return}
+ const now=performance.now();if(pace.l!==lim||now-pace.t-pace.b/lim*1000>1000)pace={t:now,b:0,l:lim};
+ pace.b+=n;const wait=pace.t+pace.b/lim*1000-performance.now();if(wait>1)await new Promise(r=>setTimeout(r,wait));
+}
+async function ensureChannels(n){
+ if(!pc||!dc||dc.readyState!=="open")return;
+ const made=[];
+ while(1+extra.length<n&&extra.length<63){const x=pc.createDataChannel("droplink-data",{ordered:true});configureChannel(x,false);extra.push(x);made.push(x)}
+ await Promise.all(made.map(x=>x.readyState==="open"?0:new Promise(res=>{const t=setTimeout(res,3000);x.addEventListener("open",()=>{clearTimeout(t);res()},{once:true})})));
+}
 const openChans=()=>[dc,...extra].filter(c=>c&&c.readyState==="open");
 async function waitBuffered(){
  for(;;){
-  const list=openChans();if(!list.length)throw new Error("connection lost");
+  const list=openChans().slice(0,Math.max(1,settings.channels));if(!list.length)throw new Error("connection lost");
   const c=list.reduce((x,y)=>y.bufferedAmount<x.bufferedAmount?y:x);
   if(c.bufferedAmount<HIGH)return c;
   await new Promise(res=>{const t=setTimeout(res,100);c.addEventListener("bufferedamountlow",()=>{clearTimeout(t);res()},{once:true})});
@@ -313,6 +343,7 @@ async function sendFile(file){
  const id=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
  const item={id,name:file.name,size:file.size,progress:0,created:Date.now(),state:"Waiting for receiver",direction:"out"};outgoing.set(id,item);renderFiles();
  try{
+  await ensureChannels(settings.channels);
   sendMeta({kind:"file-start",id,name:file.name,size:file.size,mime:file.type||"application/octet-stream",lastModified:file.lastModified});
   if(!(await waitMap(pendingReady,id)))throw new Error("declined by receiver");
   item.state="Sending";renderFiles();
@@ -322,7 +353,7 @@ async function sendFile(file){
    const blob=file.slice(sent,Math.min(sent+cs,file.size));
    const buf=await blob.arrayBuffer();
    ch.send(frame({kind:"file-chunk",id,off:sent},new Uint8Array(buf)));
-   tx+=buf.byteLength;sent+=buf.byteLength;item.progress=sent/file.size*100;renderFiles();
+   tx+=buf.byteLength;sent+=buf.byteLength;item.progress=sent/file.size*100;renderFiles();await throttle(buf.byteLength);
   }
   sendMeta({kind:"file-end",id,size:file.size});item.state="Finishing";renderFiles();
   if(!(await waitMap(pendingDone,id)))throw new Error("cancelled");item.state="Sent";item.progress=100;renderFiles();
@@ -417,9 +448,83 @@ async function netTick(){
   if(dc&&dc.readyState==="open")status("Connected · "+(relay?"Relay":lan?"LAN":"Internet"),true);
  }catch(e){}
 }
-function disconnect(){
+function nbSet(state,desc){$("nbState").textContent=state;if(desc)$("nbDesc").textContent=desc}
+function sigSend(to,data){if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:"sig",to,data}))}
+function wsUrl(){
+ let v=$("nbServer").value.trim();const sec=location.protocol==="https:";
+ if(!v){if(!/^https?:$/.test(location.protocol))return null;return (sec?"wss://":"ws://")+location.host+"/ws"}
+ if(!/^wss?:\/\//.test(v))v=(sec?"wss://":"ws://")+v;
+ return v.replace(/\/+$/,"").replace(/\/ws$/,"")+"/ws";
+}
+function renderPeers(){
+ const root=$("nbList");root.innerHTML="";
+ if(!peers.size){const p=document.createElement("p");p.className="muted";p.textContent=ws&&ws.readyState===1?"No other devices found yet. Open this page on another device on the same network.":"Not connected to a discovery server.";root.append(p);return}
+ for(const [id,p] of peers){
+  const card=document.createElement("div");card.className="filecard";const top=document.createElement("div");top.className="filetop";
+  const nm=document.createElement("div");nm.className="filename";nm.textContent="📱 "+p.name;
+  const b=document.createElement("button");b.textContent=pendingTo===id?"Waiting…":"Connect";b.disabled=!!pc||!!pendingTo;b.onclick=()=>connectNearby(id);
+  top.append(nm,b);card.append(top);root.append(card);
+ }
+}
+function nbFail(e){
+ invitedBy=null;pendingTo=null;if(pc){try{pc.close()}catch(_){}pc=null}dc=null;extra=[];
+ hide("invite");status("Not connected");nbSet(ws&&ws.readyState===1?"Online":"Offline",e.message);renderPeers();
+}
+function nbConnect(){
+ const url=wsUrl();
+ if(!url){nbSet("Offline","To find nearby devices, open this page from the DropLink server or type its address above, then press Connect.");return}
+ try{if(ws)ws.close()}catch(e){}
+ nbSet("Connecting…","Looking for nearby devices…");
+ let mine;try{mine=ws=new WebSocket(url)}catch(e){nbSet("Offline","Invalid server address.");return}
+ try{localStorage.setItem("droplink-server",$("nbServer").value.trim())}catch(e){}
+ mine.onopen=()=>{const n=$("nbName").value.trim();if(n)mine.send(JSON.stringify({t:"name",name:n}))};
+ mine.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}nbMsg(m)};
+ mine.onclose=()=>{if(ws!==mine)return;peers.clear();renderPeers();nbSet("Offline","Could not reach the discovery server. Start server.js, check the address above, then press Connect.")};
+}
+function nbMsg(m){
+ if(m.t==="hello"){myId=m.id;if(!$("nbName").value)$("nbName").value=m.name;peers=new Map(m.peers.map(p=>[p.id,p]));nbSet("Online","Devices on the same network with this page open appear here. Click one to connect.");renderPeers()}
+ else if(m.t==="join"||m.t==="rename"){peers.set(m.peer.id,m.peer);renderPeers()}
+ else if(m.t==="leave"){peers.delete(m.id);if(invitedBy===m.id){invitedBy=null;hide("invite")}if(pendingTo===m.id)nbFail(new Error("That device went offline."));renderPeers()}
+ else if(m.t==="sig")handleSig(m.from,m.data||{});
+}
+function connectNearby(id){
+ if(pc||pendingTo)return;pendingTo=id;role="host";
+ nbSet("Online","Waiting for "+(peers.get(id)?.name||"device")+" to accept…");renderPeers();sigSend(id,{k:"invite"});
+ setTimeout(()=>{if(pendingTo===id&&!pc)nbFail(new Error("No response. Try again."))},30000);
+}
+async function startOffer(id){
+ try{
+  status("Connecting...");const peer=newPeer();dc=peer.createDataChannel("droplink-files",{ordered:true});configureChannel(dc,true);
+  await peer.setLocalDescription(await peer.createOffer());await waitIce(peer);
+  sigSend(id,{k:"offer",sdp:peer.localDescription.sdp});watchdog();
+ }catch(e){nbFail(e)}
+}
+async function answerOffer(id,sdp){
+ try{
+  status("Connecting...");role="client";const peer=newPeer();await peer.setRemoteDescription({type:"offer",sdp});
+  await peer.setLocalDescription(await peer.createAnswer());await waitIce(peer);
+  sigSend(id,{k:"answer",sdp:peer.localDescription.sdp});watchdog();
+ }catch(e){nbFail(e)}
+}
+function watchdog(){setTimeout(()=>{if(pc&&pc.connectionState!=="connected"&&$("transfer").classList.contains("hidden"))nbFail(new Error("Connection timed out. Make sure both devices are on the same network."))},25000)}
+function acceptInvite(from){invitedBy=from;hide("invite");role="client";nbSet("Online","Connecting…");sigSend(from,{k:"accept"})}
+function handleSig(from,d){
+ if(d.k==="invite"){
+  if(pc||invitedBy||pendingTo){sigSend(from,{k:"decline"});return}
+  if($("nbAuto").checked){acceptInvite(from);return}
+  const box=$("invite");box.innerHTML="";const t=document.createElement("div");t.style.marginBottom="8px";t.textContent=(peers.get(from)?.name||"A device")+" wants to connect.";
+  const row=document.createElement("div");row.className="row";const y=document.createElement("button");y.textContent="Accept";y.onclick=()=>acceptInvite(from);
+  const n=document.createElement("button");n.className="danger";n.textContent="Decline";n.onclick=()=>{hide("invite");sigSend(from,{k:"decline"})};
+  row.append(y,n);box.append(t,row);show("invite");
+ }
+ else if(d.k==="accept"&&pendingTo===from)startOffer(from);
+ else if(d.k==="decline"&&pendingTo===from)nbFail(new Error((peers.get(from)?.name||"The device")+" declined."));
+ else if(d.k==="offer"&&invitedBy===from)answerOffer(from,d.sdp);
+ else if(d.k==="answer"&&pendingTo===from&&pc)pc.setRemoteDescription({type:"answer",sdp:d.sdp}).catch(nbFail);
+}
+function disconnect(){pendingTo=null;invitedBy=null;hide("invite");
  stopCamera();if(pc){pc.close();pc=null}dc=null;extra=[];clearInterval(poll);poll=0;tx=rx=0;role=null;localSignal=null;incoming.clear();outgoing.clear();pendingReady.clear();pendingDone.clear();
- wl?.release();hide("lost");hide("pair");hide("transfer");show("start");status("Not connected");renderFiles();
+ wl?.release();setTimeout(renderPeers,0);hide("lost");hide("pair");hide("transfer");show("start");status("Not connected");renderFiles();
 }
 $("hostBtn").onclick=createHost;
 $("joinBtn").onclick=()=>{role="client";showPair("client");show("clientJoin");status("Ready to scan")};
@@ -443,12 +548,23 @@ $("pasteAnswer").onclick=()=>pasteInto("answerPaste",applyAnswer);
 $("pasteOffer").onclick=()=>pasteInto("offerPaste",applyOffer);
 for(const [id,fn] of [["answerPaste",applyAnswer],["offerPaste",applyOffer]])$(id).addEventListener("paste",()=>setTimeout(()=>{const t=$(id).value.trim();if(t.startsWith("DL"))fn(t)},50));
 $("again").onclick=disconnect;
+$("nbReconnect").onclick=nbConnect;
+$("nbName").onchange=()=>{try{localStorage.setItem("droplink-name",$("nbName").value.trim())}catch(e){}if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:"name",name:$("nbName").value.trim()}))};
+function saveSettings(){try{localStorage.setItem("droplink-settings",JSON.stringify(settings))}catch(e){}}
+function syncSettings(){$("setCh").value=settings.channels;$("chV").textContent=settings.channels;$("setChunk").value=String(settings.chunk);$("setLimit").value=settings.limit;$("chunkEff").textContent="Effective now: "+Math.round(chunkSize()/1024)+" KB"}
+$("setCh").oninput=e=>{settings.channels=+e.target.value;$("chV").textContent=settings.channels;saveSettings();ensureChannels(settings.channels)};
+$("setChunk").onchange=e=>{settings.chunk=+e.target.value;saveSettings();syncSettings()};
+$("setLimit").oninput=e=>{settings.limit=Math.max(0,+e.target.value||0);saveSettings()};
+$("setReset").onclick=()=>{Object.assign(settings,{channels:4,chunk:0,limit:0});saveSettings();syncSettings();ensureChannels(4)};
+syncSettings();
+try{$("nbServer").value=localStorage.getItem("droplink-server")||"";$("nbName").value=localStorage.getItem("droplink-name")||""}catch(e){}
+if(/^https?:$/.test(location.protocol))nbConnect();else nbSet("Offline","To find nearby devices, open this page from the DropLink server or type its address above, then press Connect.");
 const canSend=()=>dc&&dc.readyState==="open";
 window.addEventListener("dragover",e=>e.preventDefault());
 window.addEventListener("drop",e=>{e.preventDefault();if(canSend())[...e.dataTransfer.files].forEach(sendFile)});
 window.addEventListener("paste",e=>{const fs=[...(e.clipboardData?.files||[])];if(fs.length&&canSend())fs.forEach(sendFile)});
 window.addEventListener("beforeunload",()=>{stopCamera();if(pc)pc.close()});
-if(!window.isSecureContext){status("HTTPS required");$("hostBtn").disabled=true;$("joinBtn").disabled=true}
+if(!window.isSecureContext){$("scanOffer").disabled=true;$("scanAnswer").disabled=true;$("pickQRImage").disabled=true}
 })();
 </script>
 </body>
