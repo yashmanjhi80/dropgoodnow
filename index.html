@@ -110,7 +110,8 @@ let wl=null,pc=null, dc=null, role=null, localSignal=null, remoteSignal=null, ca
 let receiveQueue=Promise.resolve();
 const pendingReady=new Map(), pendingDone=new Map(), incoming=new Map(), outgoing=new Map();
 const CHUNK=48*1024;
-const STUN=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
+const STUN=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}];
+let gathered=[];
 
 function show(id){$(id).classList.remove("hidden")}
 function hide(id){$(id).classList.add("hidden")}
@@ -128,12 +129,33 @@ function setQR(target,payload){
  const el=$(target);el.innerHTML="";
  try{
   if(!window.QRCode)throw new Error("QR generator library did not load. Check internet and reload.");
-  new QRCode(el,{text:payload,width:300,height:300,correctLevel:QRCode.CorrectLevel.L});
+  new QRCode(el,{text:payload,width:280,height:280,correctLevel:QRCode.CorrectLevel.L});
  }catch(e){el.textContent=e.message||"Could not generate QR. Use copy/paste instead."}
 }
 function toB64(bytes){let bin="";for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 function fromB64(text){const b64=text.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(b64+"===".slice((b64.length+3)%4)),c=>c.charCodeAt(0))}
+function buildSdp(o){
+ const fp=[...fromB64(o.f)].map(b=>b.toString(16).padStart(2,"0").toUpperCase()).join(":");
+ const L=["v=0","o=- 1 2 IN IP4 127.0.0.1","s=-","t=0 0","a=group:BUNDLE "+o.m,"a=msid-semantic: WMS","m=application 9 UDP/DTLS/SCTP webrtc-datachannel","c=IN IP4 0.0.0.0","a=ice-ufrag:"+o.u,"a=ice-pwd:"+o.p,"a=fingerprint:sha-256 "+fp,"a=setup:"+o.s,"a=mid:"+o.m,"a=sctp-port:5000","a=max-message-size:262144"];
+ o.c.forEach(([ip,port,ty],i)=>L.push(`a=candidate:${i+1} 1 udp ${ty==="s"?1686052607-i:2122260223-i} ${ip} ${port} typ ${ty==="s"?"srflx raddr 0.0.0.0 rport 0":"host"}`));
+ L.push("a=end-of-candidates");return L.join("\r\n")+"\r\n";
+}
 async function encodeSignal(type,desc){
+ const sdp=desc.sdp,g=re=>(sdp.match(re)||[])[1];
+ const u=g(/a=ice-ufrag:(\S+)/),p=g(/a=ice-pwd:(\S+)/),fp=g(/a=fingerprint:sha-256 (\S+)/),st=g(/a=setup:(\S+)/),mid=g(/a=mid:(\S+)/)||"0";
+ const seen=new Set(),sr=[],ho=[];
+ for(const line of gathered){
+  const a=line.replace(/^a=/,"").split(" ");
+  if((a[2]||"").toLowerCase()!=="udp"||a[1]!=="1"||a[6]!=="typ")continue;
+  const ip=a[4],port=+a[5],ty=a[7];
+  if(/^fe80/i.test(ip)||seen.has(ip+":"+port))continue;seen.add(ip+":"+port);
+  if(ty==="srflx"&&sr.length<2)sr.push([ip,port,"s"]);else if(ty==="host"&&ho.length<3)ho.push([ip,port,"h"]);
+ }
+ const c=[...sr,...ho];
+ if(u&&p&&fp&&st&&c.length){
+  const obj={v:2,t:type,u,p,f:toB64(new Uint8Array(fp.split(":").map(x=>parseInt(x,16)))),s:st,m:mid,c};
+  return "DL2:"+toB64(new TextEncoder().encode(JSON.stringify(obj)));
+ }
  const raw=new TextEncoder().encode(JSON.stringify({app:"DropLink",v:1,type,sdp:desc.sdp}));
  if("CompressionStream" in window){
   try{const stream=new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"));const packed=new Uint8Array(await new Response(stream).arrayBuffer());return "DLZ1:"+toB64(packed)}catch(e){}
@@ -141,6 +163,11 @@ async function encodeSignal(type,desc){
  return "DL1:"+toB64(raw);
 }
 async function decodeSignal(text,type){
+ if(text.startsWith("DL2:")){
+  let o;try{o=JSON.parse(new TextDecoder().decode(fromB64(text.slice(4))))}catch(e){throw new Error("That doesn't look like a valid DropLink QR/text.")}
+  if(o.t!==type)throw new Error("Wrong QR: this is the "+(o.t==="offer"?"offer":"answer")+" code, but the "+type+" code is needed here.");
+  return {type,sdp:buildSdp(o)};
+ }
  let raw;
  try{
   if(text.startsWith("DLZ1:")){
@@ -154,17 +181,20 @@ async function decodeSignal(text,type){
  return {type:o.type,sdp:o.sdp};
 }
 function waitIce(peer){
- if(peer.iceGatheringState==="complete")return Promise.resolve();
  return new Promise((resolve,reject)=>{
-  const timeout=setTimeout(()=>{cleanup();reject(new Error("ICE gathering timed out. Try again."))},20000);
-  const check=()=>{if(peer.iceGatheringState==="complete"){cleanup();resolve()}};
-  const cleanup=()=>{clearTimeout(timeout);peer.removeEventListener("icegatheringstatechange",check)};
-  peer.addEventListener("icegatheringstatechange",check);
+  let done=false,grace=0;
+  const finish=ok=>{if(done)return;done=true;clearTimeout(t);clearTimeout(grace);peer.removeEventListener("icegatheringstatechange",chk);peer.removeEventListener("icecandidate",onc);
+   ok?resolve():reject(new Error("Could not find a network route. Make sure both devices are online (VPNs or blocked STUN servers can cause this), then try again."))};
+  const chk=()=>{if(peer.iceGatheringState==="complete")finish(true)};
+  const onc=e=>{if(e.candidate&&/ typ srflx/.test(e.candidate.candidate)){clearTimeout(grace);grace=setTimeout(()=>finish(true),700)}};
+  const t=setTimeout(()=>finish(gathered.length>0),5000);
+  peer.addEventListener("icegatheringstatechange",chk);peer.addEventListener("icecandidate",onc);chk();
  });
 }
 function newPeer(){
  if(pc){try{pc.close()}catch(e){}}
- pc=new RTCPeerConnection({iceServers:STUN});
+ gathered=[];pc=new RTCPeerConnection({iceServers:STUN});
+ pc.onicecandidate=e=>{if(e.candidate&&e.candidate.candidate)gathered.push(e.candidate.candidate)};
  pc.onconnectionstatechange=()=>{
   if(!pc)return;
   if(pc.connectionState==="connected"){if(dc&&dc.readyState==="open")showTransfers()}
