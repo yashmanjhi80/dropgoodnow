@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Private peer-to-peer file sharing with QR pairing. No account or cloud file storage.">
+<title>DropLink — Private File Sharing</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--line:#293a53;--text:#edf4ff;--muted:#9aabc2;--blue:#69a7ff;--cyan:#69e0d0;--green:#5ed6a0;--red:#ff7e87}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1d3556 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--blue);color:#071426}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#263750;color:var(--text);border:1px solid var(--line)}.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}.danger{background:#4a2632;color:#ffdce0;border:1px solid #75404b}
+header{max-width:1100px;margin:auto;padding:24px 22px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#69a7ff,#69e0d0);display:grid;place-items:center;color:#081426;font-size:22px;font-weight:900}.brand strong{font-size:19px;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:12px}.status{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--muted);font-size:12px;white-space:nowrap}.status:before{content:"";display:inline-block;width:7px;height:7px;background:#73839a;border-radius:50%;margin-right:7px}.status.on{color:#baf6d8;border-color:#2d7157}.status.on:before{background:var(--green)}
+main{max-width:1100px;margin:0 auto;padding:20px 22px 60px}.hero{text-align:center;padding:30px 0 28px}.eyebrow{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase}.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:12px 0}.hero p{max-width:650px;margin:0 auto;color:var(--muted);font-size:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.panel{background:linear-gradient(180deg,rgba(26,41,64,.96),rgba(19,30,48,.98));border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 50px #0003}.panel h2{margin:0 0 6px;font-size:20px}.sub{color:var(--muted);margin:0 0 18px;font-size:13px}.choice{display:flex;gap:12px;align-items:center;margin-top:16px}.choice button{flex:1}.iconbox{width:44px;height:44px;border-radius:14px;background:#233c5a;display:grid;place-items:center;font-size:22px;flex:none}.wide{grid-column:1/-1}.hidden{display:none!important}.step{display:flex;gap:12px;align-items:flex-start}.num{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#29496b;color:#cfe5ff;font-weight:800;flex:none}.step p{margin:0;color:var(--muted);font-size:13px}.step strong{color:var(--text);display:block;margin-bottom:3px}
+.qrwrap{display:flex;justify-content:center;align-items:center;background:#fff;border-radius:16px;padding:14px;width:max-content;max-width:100%;margin:16px auto}.qrwrap canvas,.qrwrap img{max-width:100%;height:auto}.codebox{width:100%;min-height:92px;background:#0b1422;border:1px solid var(--line);border-radius:12px;color:#c7d7ed;padding:10px;font:12px ui-monospace,monospace;resize:vertical}.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1}.field{width:100%;background:#0b1422;border:1px solid var(--line);color:var(--text);padding:12px;border-radius:11px;margin:7px 0 12px}.muted{color:var(--muted)}.note{background:#192a3e;border:1px solid #314761;color:#bfd3eb;border-radius:12px;padding:12px;font-size:12px;margin-top:14px}.warn{border-color:#765a2d;background:#302817;color:#f5dca5}.success{border-color:#28634f;background:#142c28;color:#baf6d8}
+#scanner{position:fixed;inset:0;background:#050a12ee;z-index:10;display:grid;place-items:center;padding:18px}.scanbox{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}.scanbox video{width:100%;border-radius:12px;background:#000;max-height:55vh;object-fit:contain}.scanhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.scanhead h3{margin:0}.filelist{display:grid;gap:10px;margin-top:12px}.filecard{border:1px solid var(--line);background:#0e1929;border-radius:14px;padding:13px}.filetop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.filename{font-weight:700;overflow-wrap:anywhere}.filesize{color:var(--muted);font-size:12px}.progress{height:7px;background:#26364d;border-radius:20px;overflow:hidden;margin:10px 0 5px}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .12s}.fileactions{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}.fileactions button,.fileactions a{font-size:12px;padding:8px 11px;border-radius:9px;text-decoration:none}.fileactions a{background:#24533f;color:#c7ffe4;font-weight:700}.drop{border:1px dashed #49617f;border-radius:15px;padding:24px;text-align:center;color:var(--muted);margin-top:14px}.drop.drag{border-color:var(--cyan);background:#17323a}.footer{text-align:center;color:#72849d;font-size:12px;padding:30px 0 0}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;font-size:11px;color:var(--muted);margin:3px}
+@media(max-width:720px){header{padding:17px 15px}main{padding:12px 15px 42px}.hero{padding:24px 0}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:18px}.choice{flex-direction:column}.choice button{width:100%}.status{font-size:11px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">↗</div><div><strong>DropLink</strong><small>Private peer-to-peer sharing</small></div></div>
+ <div id="status" class="status">Not connected</div>
+</header>
+<main>
+ <section class="hero">
+  <div class="eyebrow">No account · No cloud storage</div>
+  <h1>Send files. Not through a server.</h1>
+  <p>Pair two devices with QR codes and transfer files directly over an encrypted WebRTC connection. Both devices can send and receive.</p>
+ </section>
+
+ <section id="start" class="grid">
+  <article class="panel">
+   <div class="step"><div class="iconbox">💻</div><div><h2>I'm the host</h2><p>Create a connection and show its QR code to the other device.</p></div></div>
+   <div class="choice"><button id="hostBtn">Create host connection</button></div>
+  </article>
+  <article class="panel">
+   <div class="step"><div class="iconbox">📱</div><div><h2>I'm joining</h2><p>Scan the host's offer QR code, then show the answer QR code back.</p></div></div>
+   <div class="choice"><button id="joinBtn" class="secondary">Join with QR code</button></div>
+  </article>
+  <article class="panel wide">
+   <h2>How QR pairing works</h2>
+   <div class="row">
+    <div class="step"><div class="num">1</div><p><strong>Host displays an offer QR</strong>It contains temporary connection details.</p></div>
+    <div class="step"><div class="num">2</div><p><strong>Client scans and replies</strong>Client displays a second QR with its answer.</p></div>
+    <div class="step"><div class="num">3</div><p><strong>Host scans the answer</strong>Devices establish a direct encrypted connection.</p></div>
+   </div>
+   <div class="note">Both devices need internet access for many cross-network connections. QR exchange replaces a signaling database, but it does not provide a TURN relay. Some restrictive networks may not connect.</div>
+  </article>
+ </section>
+
+ <section id="pair" class="grid hidden">
+  <article class="panel wide">
+   <div class="row" style="align-items:center"><div><h2 id="pairTitle">Pair devices</h2><p id="pairDesc" class="sub">Follow the instructions below.</p></div><button id="resetBtn" class="ghost" style="flex:0 0 auto">Cancel</button></div>
+   <div id="hostOffer" class="hidden">
+    <div class="step"><div class="num">1</div><p><strong>Scan this QR code with the joining device</strong>Keep this page open while the other device scans it.</p></div>
+    <div id="offerQR" class="qrwrap"></div>
+    <div class="row"><button id="copyOffer" class="secondary">Copy offer text</button></div>
+    <div class="step" style="margin:18px 0 12px"><div class="num">2</div><p><strong>Now scan the answer QR shown on the other device</strong>The connection starts automatically once it is read.</p></div>
+    <div class="row"><button id="scanAnswer">Scan answer QR</button></div>
+    <p class="sub" style="margin-top:14px">If QR scanning is unavailable, copy the offer text to the other device and paste its answer below.</p>
+    <textarea id="answerPaste" class="codebox" placeholder="Paste the client's answer here..."></textarea>
+    <div class="row"><button id="pasteAnswer" class="ghost">Paste from clipboard</button><button id="applyAnswer" class="secondary">Connect using pasted answer</button></div>
+   </div>
+   <div id="clientJoin" class="hidden">
+    <div class="step"><div class="num">1</div><p><strong>Scan the host's offer QR code</strong>Allow camera access, or paste the offer text manually.</p></div>
+    <div class="row" style="margin-top:12px"><button id="scanOffer">Open camera scanner</button></div>
+    <textarea id="offerPaste" class="codebox" placeholder="Or paste the host's offer text here..."></textarea>
+    <div class="row"><button id="pasteOffer" class="ghost">Paste from clipboard</button><button id="applyOffer" class="secondary">Create answer QR</button></div>
+   </div>
+   <div id="clientAnswer" class="hidden">
+    <div class="step"><div class="num">2</div><p><strong>Show this answer QR to the host</strong>The host must scan it to finish pairing.</p></div>
+    <div id="answerQR" class="qrwrap"></div>
+    <button id="copyAnswer" class="secondary">Copy answer text</button>
+   </div>
+   <div id="pairError" class="note warn hidden"></div>
+  </article>
+ </section>
+
+ <section id="transfer" class="grid hidden">
+  <article class="panel wide">
+   <div class="row" style="align-items:center"><div><h2>Connected devices <span class="pill">End-to-end encrypted</span></h2><p class="sub">Connection is direct. Files go straight from device to device and are never uploaded to a server.</p></div><button id="disconnect" class="danger" style="flex:0 0 auto">Disconnect</button></div>
+   <div id="lost" class="note warn hidden">Connection lost. Unfinished transfers were stopped. <button id="again" class="secondary" style="margin-left:8px;padding:7px 12px">Start over</button></div>
+   <div class="drop" id="dropzone"><div style="font-size:27px">⇧</div><strong>Choose files or drop them here</strong><br><span class="muted">Send files to the other connected device</span><div style="margin-top:13px"><button id="chooseFiles">Select files</button><input id="fileInput" type="file" multiple hidden></div></div>
+   <div class="note success">Large files are streamed in small chunks instead of being loaded entirely into memory on the sending device. On receiving devices, use the Save File picker when available for better large-file support.</div>
+  </article>
+  <article class="panel wide">
+   <h2>Transfers</h2><label class="sub" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoAccept"> Auto-accept incoming files (skips the Accept prompt and downloads automatically)</label>
+   <div id="files" class="filelist"><p class="muted">No transfers yet.</p></div>
+  </article>
+ </section>
+ <div class="footer">DropLink · Files travel directly between paired devices · Keep both tabs open during transfer</div>
+</main>
+
+<div id="scanner" class="hidden">
+ <div class="scanbox">
+  <div class="scanhead"><h3>Scan connection QR</h3><button id="closeScanner" class="ghost">Close</button></div>
+  <video id="video" playsinline muted autoplay></video>
+  <p id="scanHint" class="sub">Point the camera at the other device's QR code.</p>
+  <div class="row"><button id="pickQRImage" class="secondary" type="button">Choose QR image</button><input id="qrImageInput" type="file" accept="image/*" capture="environment" hidden></div>
+ </div>
+</div>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+let wl=null,pc=null, dc=null, role=null, localSignal=null, remoteSignal=null, cameraStream=null, scanLoop=0;
+let receiveQueue=Promise.resolve();
+const pendingReady=new Map(), pendingDone=new Map(), incoming=new Map(), outgoing=new Map();
+const CHUNK=48*1024;
+const STUN=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
+
+function show(id){$(id).classList.remove("hidden")}
+function hide(id){$(id).classList.add("hidden")}
+function status(text,on=false){$("status").textContent=text;$("status").classList.toggle("on",on)}
+function err(text){$("pairError").textContent=text;show("pairError")}
+function clearErr(){hide("pairError");$("pairError").textContent=""}
+function bytes(n){if(!Number.isFinite(n))return "";const u=["B","KB","MB","GB","TB"];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return `${n.toFixed(i?1:0)} ${u[i]}`}
+function showPair(which){
+ hide("start");show("pair");hide("hostOffer");hide("clientJoin");hide("clientAnswer");clearErr();
+ if(which==="host"){show("hostOffer");$("pairTitle").textContent="Host connection";$("pairDesc").textContent="Share the offer QR, then scan the client's answer QR."}
+ else{$("pairTitle").textContent="Join a connection";$("pairDesc").textContent="Scan or paste the host offer, then show your answer QR."}
+}
+function showTransfers(){if(!wl)navigator.wakeLock?.request("screen").then(l=>{wl=l;l.onrelease=()=>{wl=null}}).catch(()=>{});hide("start");hide("pair");show("transfer");status("Connected",true);renderFiles()}
+function setQR(target,payload){
+ const el=$(target);el.innerHTML="";
+ try{
+  if(!window.QRCode)throw new Error("QR generator library did not load. Check internet and reload.");
+  new QRCode(el,{text:payload,width:300,height:300,correctLevel:QRCode.CorrectLevel.L});
+ }catch(e){el.textContent=e.message||"Could not generate QR. Use copy/paste instead."}
+}
+function toB64(bytes){let bin="";for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
+function fromB64(text){const b64=text.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(b64+"===".slice((b64.length+3)%4)),c=>c.charCodeAt(0))}
+async function encodeSignal(type,desc){
+ const raw=new TextEncoder().encode(JSON.stringify({app:"DropLink",v:1,type,sdp:desc.sdp}));
+ if("CompressionStream" in window){
+  try{const stream=new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"));const packed=new Uint8Array(await new Response(stream).arrayBuffer());return "DLZ1:"+toB64(packed)}catch(e){}
+ }
+ return "DL1:"+toB64(raw);
+}
+async function decodeSignal(text,type){
+ let raw;
+ try{
+  if(text.startsWith("DLZ1:")){
+   if(!( "DecompressionStream" in window))throw new Error("This browser cannot decompress this QR. Update your browser.");
+   const stream=new Blob([fromB64(text.slice(5))]).stream().pipeThrough(new DecompressionStream("deflate"));raw=await new Response(stream).text();
+  }else if(text.startsWith("DL1:")){raw=new TextDecoder().decode(fromB64(text.slice(4)))}
+  else raw=text;
+ }catch(e){throw new Error("Could not read compressed QR data: "+e.message)}
+ let o;try{o=JSON.parse(raw)}catch(e){throw new Error("That doesn't look like a valid DropLink QR/text.")}
+ if(o.app!=="DropLink"||o.v!==1||o.type!==type||typeof o.sdp!=="string")throw new Error("Wrong QR type or invalid connection data.");
+ return {type:o.type,sdp:o.sdp};
+}
+function waitIce(peer){
+ if(peer.iceGatheringState==="complete")return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const timeout=setTimeout(()=>{cleanup();reject(new Error("ICE gathering timed out. Try again."))},20000);
+  const check=()=>{if(peer.iceGatheringState==="complete"){cleanup();resolve()}};
+  const cleanup=()=>{clearTimeout(timeout);peer.removeEventListener("icegatheringstatechange",check)};
+  peer.addEventListener("icegatheringstatechange",check);
+ });
+}
+function newPeer(){
+ if(pc){try{pc.close()}catch(e){}}
+ pc=new RTCPeerConnection({iceServers:STUN});
+ pc.onconnectionstatechange=()=>{
+  if(!pc)return;
+  if(pc.connectionState==="connected"){if(dc&&dc.readyState==="open")showTransfers()}
+  if(["failed","disconnected","closed"].includes(pc.connectionState)){if(pc.connectionState==="failed")status("Connection failed");else if(pc.connectionState==="disconnected")status("Connection interrupted")}
+ };
+ pc.ondatachannel=e=>{dc=e.channel;configureChannel()};
+ return pc;
+}
+function configureChannel(){
+ dc.binaryType="arraybuffer";
+ dc.bufferedAmountLowThreshold=256*1024;
+ dc.onopen=()=>showTransfers();
+ dc.onclose=()=>{status("Disconnected");if(!$("transfer").classList.contains("hidden"))show("lost")};
+ dc.onerror=()=>status("Transfer channel error");
+ dc.onmessage=e=>{receiveQueue=receiveQueue.then(()=>handleFrame(e.data)).catch(error=>console.error(error))};
+}
+async function createHost(){
+ try{
+  role="host";showPair("host");status("Preparing offer...");
+  const peer=newPeer();dc=peer.createDataChannel("droplink-files",{ordered:true});configureChannel();
+  const offer=await peer.createOffer();await peer.setLocalDescription(offer);await waitIce(peer);
+  localSignal=await encodeSignal("offer",peer.localDescription);
+  setQR("offerQR",localSignal);$("copyOffer").onclick=()=>copyText(localSignal);
+  status("Waiting for client QR");
+ }catch(e){err(e.message);status("Could not create connection")}
+}
+async function applyOffer(text){
+ try{
+  clearErr();const offer=await decodeSignal(text,"offer");role="client";showPair("client");status("Creating answer...");
+  const peer=newPeer();await peer.setRemoteDescription({type:"offer",sdp:offer.sdp});
+  const answer=await peer.createAnswer();await peer.setLocalDescription(answer);await waitIce(peer);
+  localSignal=await encodeSignal("answer",peer.localDescription);
+  setQR("answerQR",localSignal);show("clientAnswer");hide("clientJoin");
+  $("copyAnswer").onclick=()=>copyText(localSignal);
+  status("Show answer QR to host");
+ }catch(e){err(e.message);status("Pairing error")}
+}
+async function applyAnswer(text){
+ try{
+  clearErr();const answer=await decodeSignal(text,"answer");
+  if(!pc||role!=="host")throw new Error("Create a host connection first.");
+  await pc.setRemoteDescription({type:"answer",sdp:answer.sdp});
+  status("Connecting...");
+ }catch(e){err(e.message);status("Pairing error")}
+}
+async function copyText(text){
+ try{await navigator.clipboard.writeText(text);status("Copied to clipboard")}catch(e){window.prompt("Copy this connection text:",text)}
+}
+function stopCamera(){
+ if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
+ $("video").srcObject=null;hide("scanner");cancelAnimationFrame(scanLoop);
+}
+async function consumeQRText(data,expected){
+ stopCamera();if(expected==="offer")await applyOffer(data);else await applyAnswer(data);
+}
+async function decodeQRImage(file,expected){
+ try{
+  if(!window.jsQR)throw new Error("QR image decoder did not load. Check internet and reload.");
+  const bmp=await createImageBitmap(file),canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
+  canvas.width=bmp.width;canvas.height=bmp.height;ctx.drawImage(bmp,0,0);const img=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const result=jsQR(img.data,img.width,img.height,{inversionAttempts:"attemptBoth"});bmp.close();
+  if(!result?.data)throw new Error("No readable QR found. Try a sharper, uncropped QR image.");
+  await consumeQRText(result.data,expected);
+ }catch(e){err(e.message)}
+}
+async function scanQR(expected){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera unavailable. Open this site over HTTPS and allow camera permission.");
+  show("scanner");$("scanHint").textContent="Allow camera access, then hold the QR fully inside the camera view.";
+  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});
+  const video=$("video");video.srcObject=cameraStream;await video.play();
+  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
+  const detector=("BarcodeDetector" in window)?new BarcodeDetector({formats:["qr_code"]}):null;let busy=false;
+  const tick=async()=>{
+   if(!cameraStream)return;
+   if(!busy&&video.readyState>=2&&video.videoWidth){busy=true;
+    try{
+     let data=null;
+     if(detector){const codes=await detector.detect(video);if(codes.length)data=codes[0].rawValue}
+     if(!data&&window.jsQR){canvas.width=video.videoWidth;canvas.height=video.videoHeight;ctx.drawImage(video,0,0,canvas.width,canvas.height);const img=ctx.getImageData(0,0,canvas.width,canvas.height);const code=jsQR(img.data,img.width,img.height,{inversionAttempts:"attemptBoth"});if(code)data=code.data}
+     if(data){await consumeQRText(data,expected);return}
+     if(!detector&&!window.jsQR)$("scanHint").textContent="Scanner library unavailable. Choose a QR image or paste the text manually.";
+    }catch(e){$("scanHint").textContent="Keep the QR fully visible, with good light and no glare."}
+    finally{busy=false}
+   }
+   if(cameraStream)scanLoop=requestAnimationFrame(tick);
+  };tick();
+ }catch(e){stopCamera();err(e.name==="NotAllowedError"?"Camera permission was blocked. Allow camera access in browser settings, then retry.":e.message)}
+}
+function frame(meta,payload){
+ const h=new TextEncoder().encode(JSON.stringify(meta)),p=payload||new Uint8Array(0),out=new Uint8Array(4+h.length+p.length);
+ new DataView(out.buffer).setUint32(0,h.length);out.set(h,4);out.set(p,4+h.length);return out.buffer;
+}
+function sendMeta(meta){if(!dc||dc.readyState!=="open")throw new Error("Not connected.");dc.send(frame(meta))}
+function waitMap(map,id){return new Promise((resolve,reject)=>{const t=setTimeout(()=>{map.delete(id);reject(new Error("The other device did not respond."))},10*60*1000);map.set(id,value=>{clearTimeout(t);resolve(value)})})}
+function waitBuffered(){
+ if(!dc||dc.readyState!=="open")return Promise.reject(new Error("connection lost"));
+ if(dc.bufferedAmount<512*1024)return Promise.resolve();
+ return new Promise(resolve=>{const done=()=>{dc.removeEventListener("bufferedamountlow",done);resolve()};dc.addEventListener("bufferedamountlow",done,{once:true})});
+}
+async function sendFile(file){
+ if(!dc||dc.readyState!=="open")return alert("Connect to another device first.");
+ const id=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
+ const item={id,name:file.name,size:file.size,progress:0,created:Date.now(),state:"Waiting for receiver",direction:"out"};outgoing.set(id,item);renderFiles();
+ try{
+  sendMeta({kind:"file-start",id,name:file.name,size:file.size,mime:file.type||"application/octet-stream",lastModified:file.lastModified});
+  if(!(await waitMap(pendingReady,id)))throw new Error("declined by receiver");
+  item.state="Sending";renderFiles();
+  let sent=0;
+  while(sent<file.size){if(item.cancelled)throw new Error("cancelled");
+   await waitBuffered();
+   const blob=file.slice(sent,Math.min(sent+CHUNK,file.size));
+   const buf=await blob.arrayBuffer();
+   dc.send(frame({kind:"file-chunk",id},new Uint8Array(buf)));
+   sent+=buf.byteLength;item.progress=sent/file.size*100;renderFiles();
+  }
+  sendMeta({kind:"file-end",id});item.state="Finishing";renderFiles();
+  if(!(await waitMap(pendingDone,id)))throw new Error("cancelled");item.state="Sent";item.progress=100;renderFiles();
+ }catch(e){item.state=item.cancelled?"Cancelled":"Failed: "+e.message;renderFiles();try{sendMeta({kind:"file-cancel",id})}catch(_){}}
+}
+async function handleFrame(data){
+ const bytesIn=data instanceof ArrayBuffer?new Uint8Array(data):new Uint8Array(await data.arrayBuffer());
+ if(bytesIn.length<4)return;
+ const hlen=new DataView(bytesIn.buffer,bytesIn.byteOffset,4).getUint32(0);
+ if(hlen>bytesIn.length-4)return;
+ const meta=JSON.parse(new TextDecoder().decode(bytesIn.subarray(4,4+hlen)));
+ const payload=bytesIn.subarray(4+hlen);
+ if(meta.kind==="file-start"){
+  incoming.set(meta.id,{...meta,created:Date.now(),received:0,chunks:[],writer:null,accepted:false,state:"Waiting for approval",direction:"in"});if($("autoAccept").checked)setTimeout(()=>acceptFile(meta.id,true));
+  renderFiles();return;
+ }
+ if(meta.kind==="file-ready"){pendingReady.get(meta.id)?.(true);pendingReady.delete(meta.id);return}
+ if(meta.kind==="file-chunk"){
+  const f=incoming.get(meta.id);if(!f||!f.accepted)return;
+  const copy=payload.slice();
+  if(f.writer)await f.writer.write(copy);else f.chunks.push(copy);
+  f.received+=copy.byteLength;f.state="Receiving";renderFiles();return;
+ }
+ if(meta.kind==="file-end"){
+  const f=incoming.get(meta.id);if(!f)return;
+  try{
+   if(f.writer){await f.writer.close();f.state="Saved";f.saved=true}
+   else{
+    const blob=new Blob(f.chunks,{type:f.mime||"application/octet-stream"});f.url=URL.createObjectURL(blob);f.state="Ready to download";f.blob=blob;if($("autoAccept").checked){const a=document.createElement("a");a.href=f.url;a.download=f.name;a.click()}
+   }
+   f.progress=100;sendMeta({kind:"file-complete",id:meta.id});
+  }catch(e){f.state="Save failed: "+e.message}
+  renderFiles();return;
+ }
+ if(meta.kind==="file-complete"){pendingDone.get(meta.id)?.(true);pendingDone.delete(meta.id);return}
+ if(meta.kind==="file-cancel"){const f=incoming.get(meta.id);if(f){f.state="Cancelled";f.accepted=false;try{f.writer?.abort()}catch(e){}renderFiles()}const o=outgoing.get(meta.id);if(o){o.cancelled=true;pendingReady.get(meta.id)?.(false);pendingReady.delete(meta.id);pendingDone.get(meta.id)?.(false);pendingDone.delete(meta.id)}return}
+}
+async function acceptFile(id,auto){
+ const f=incoming.get(id);if(!f)return;
+ try{
+  if(!auto&&"showSaveFilePicker" in window){
+   const handle=await window.showSaveFilePicker({suggestedName:f.name});
+   f.writer=await handle.createWritable();
+  }else{
+   if(!auto&&f.size>500*1024*1024&&!confirm("This browser cannot stream directly to a file. Receiving this file may use a lot of memory. Continue?"))return;
+  }
+  f.accepted=true;f.state="Preparing";renderFiles();sendMeta({kind:"file-ready",id});
+ }catch(e){if(e.name!=="AbortError")alert("Could not prepare file: "+e.message)}
+}
+function cancelTransfer(f){f.state="Cancelled";if(f.direction==="out"){f.cancelled=true;pendingReady.get(f.id)?.(false);pendingReady.delete(f.id)}else{f.accepted=false;try{f.writer?.abort()}catch(e){}}try{sendMeta({kind:"file-cancel",id:f.id})}catch(e){}renderFiles()}
+function renderFiles(){
+ const root=$("files");root.innerHTML="";
+ const all=[...outgoing.values(),...incoming.values()].sort((a,b)=>(a.created||0)-(b.created||0));
+ if(!all.length){root.innerHTML='<p class="muted">No transfers yet.</p>';return}
+ for(const f of all){
+  const card=document.createElement("div");card.className="filecard";
+  const top=document.createElement("div");top.className="filetop";
+  const left=document.createElement("div");const name=document.createElement("div");name.className="filename";name.textContent=(f.direction==="in"?"↓ ":"↑ ")+f.name;
+  const size=document.createElement("div");size.className="filesize";size.textContent=bytes(f.size)+" · "+(f.direction==="in"?"Incoming":"Outgoing");
+  left.append(name,size);const state=document.createElement("div");state.className="filesize";state.textContent=f.state;top.append(left,state);card.append(top);
+  const prog=document.createElement("div");prog.className="progress";const bar=document.createElement("i");let pct=f.progress??(f.size?f.received/f.size*100:0);bar.style.width=Math.max(0,Math.min(100,pct))+"%";prog.append(bar);card.append(prog);
+  const info=document.createElement("div");info.className="filesize";info.textContent=f.direction==="in"?`${bytes(f.received||0)} of ${bytes(f.size)}`:`${bytes((f.size||0)*(pct/100))} of ${bytes(f.size)}`;card.append(info);
+  const actions=document.createElement("div");actions.className="fileactions";
+  if(f.direction==="in"&&!f.accepted&&f.state==="Waiting for approval"){
+   const accept=document.createElement("button");accept.textContent="Accept & save";accept.onclick=()=>acceptFile(f.id);actions.append(accept);
+   const reject=document.createElement("button");reject.className="danger";reject.textContent="Reject";reject.onclick=()=>{f.state="Rejected";renderFiles();sendMeta({kind:"file-cancel",id:f.id})};actions.append(reject);
+  }
+  if(f.direction==="in"&&f.url){
+   const a=document.createElement("a");a.href=f.url;a.download=f.name;a.textContent="Download file";actions.append(a);
+  }
+  if((f.direction==="out"&&["Sending","Waiting for receiver"].includes(f.state))||(f.direction==="in"&&["Receiving","Preparing"].includes(f.state))){const c=document.createElement("button");c.className="ghost";c.textContent="Cancel";c.onclick=()=>cancelTransfer(f);actions.append(c)}
+  if(actions.children.length)card.append(actions);
+  root.append(card);
+ }
+}
+function disconnect(){
+ stopCamera();if(pc){pc.close();pc=null}dc=null;role=null;localSignal=null;incoming.clear();outgoing.clear();pendingReady.clear();pendingDone.clear();
+ wl?.release();hide("lost");hide("pair");hide("transfer");show("start");status("Not connected");renderFiles();
+}
+$("hostBtn").onclick=createHost;
+$("joinBtn").onclick=()=>{role="client";showPair("client");show("clientJoin");status("Ready to scan")};
+$("scanOffer").onclick=()=>scanQR("offer");
+$("scanAnswer").onclick=()=>scanQR("answer");
+$("applyOffer").onclick=()=>applyOffer($("offerPaste").value.trim());
+$("applyAnswer").onclick=()=>applyAnswer($("answerPaste").value.trim());
+$("closeScanner").onclick=stopCamera;
+$("pickQRImage").onclick=()=>$("qrImageInput").click();
+$("qrImageInput").onchange=e=>{const f=e.target.files?.[0];if(f)decodeQRImage(f,role==="host"?"answer":"offer");e.target.value=""};
+$("resetBtn").onclick=disconnect;
+$("disconnect").onclick=disconnect;
+$("chooseFiles").onclick=()=> $("fileInput").click();
+$("fileInput").onchange=e=>{[...e.target.files].forEach(sendFile);e.target.value=""};
+const dz=$("dropzone");
+dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag")});
+dz.addEventListener("dragleave",()=>dz.classList.remove("drag"));
+dz.addEventListener("drop",e=>{e.preventDefault();e.stopPropagation();dz.classList.remove("drag");[...e.dataTransfer.files].forEach(sendFile)});
+async function pasteInto(id,fn){try{const t=(await navigator.clipboard.readText()).trim();$(id).value=t;if(t)fn(t)}catch(e){err("Clipboard access was blocked. Paste into the box manually.")}}
+$("pasteAnswer").onclick=()=>pasteInto("answerPaste",applyAnswer);
+$("pasteOffer").onclick=()=>pasteInto("offerPaste",applyOffer);
+for(const [id,fn] of [["answerPaste",applyAnswer],["offerPaste",applyOffer]])$(id).addEventListener("paste",()=>setTimeout(()=>{const t=$(id).value.trim();if(t.startsWith("DL"))fn(t)},50));
+$("again").onclick=disconnect;
+const canSend=()=>dc&&dc.readyState==="open";
+window.addEventListener("dragover",e=>e.preventDefault());
+window.addEventListener("drop",e=>{e.preventDefault();if(canSend())[...e.dataTransfer.files].forEach(sendFile)});
+window.addEventListener("paste",e=>{const fs=[...(e.clipboardData?.files||[])];if(fs.length&&canSend())fs.forEach(sendFile)});
+window.addEventListener("beforeunload",()=>{stopCamera();if(pc)pc.close()});
+if(!window.isSecureContext){status("HTTPS required");$("hostBtn").disabled=true;$("joinBtn").disabled=true}
+})();
+</script>
+</body>
+</html>
