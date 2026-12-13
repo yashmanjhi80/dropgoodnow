@@ -16,6 +16,7 @@ header{max-width:1100px;margin:auto;padding:24px 22px 12px;display:flex;align-it
 main{max-width:1100px;margin:0 auto;padding:20px 22px 60px}.hero{text-align:center;padding:30px 0 28px}.eyebrow{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase}.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:12px 0}.hero p{max-width:650px;margin:0 auto;color:var(--muted);font-size:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.panel{background:linear-gradient(180deg,rgba(26,41,64,.96),rgba(19,30,48,.98));border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 50px #0003}.panel h2{margin:0 0 6px;font-size:20px}.sub{color:var(--muted);margin:0 0 18px;font-size:13px}.choice{display:flex;gap:12px;align-items:center;margin-top:16px}.choice button{flex:1}.iconbox{width:44px;height:44px;border-radius:14px;background:#233c5a;display:grid;place-items:center;font-size:22px;flex:none}.wide{grid-column:1/-1}.hidden{display:none!important}.step{display:flex;gap:12px;align-items:flex-start}.num{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#29496b;color:#cfe5ff;font-weight:800;flex:none}.step p{margin:0;color:var(--muted);font-size:13px}.step strong{color:var(--text);display:block;margin-bottom:3px}
 .qrwrap{display:flex;justify-content:center;align-items:center;background:#fff;border-radius:16px;padding:14px;width:max-content;max-width:100%;margin:16px auto}.qrwrap canvas,.qrwrap img{max-width:100%;height:auto}.codebox{width:100%;min-height:92px;background:#0b1422;border:1px solid var(--line);border-radius:12px;color:#c7d7ed;padding:10px;font:12px ui-monospace,monospace;resize:vertical}.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1}.field{width:100%;background:#0b1422;border:1px solid var(--line);color:var(--text);padding:12px;border-radius:11px;margin:7px 0 12px}.muted{color:var(--muted)}.note{background:#192a3e;border:1px solid #314761;color:#bfd3eb;border-radius:12px;padding:12px;font-size:12px;margin-top:14px}.warn{border-color:#765a2d;background:#302817;color:#f5dca5}.success{border-color:#28634f;background:#142c28;color:#baf6d8}
 #scanner{position:fixed;inset:0;background:#050a12ee;z-index:10;display:grid;place-items:center;padding:18px}.scanbox{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}.scanbox video{width:100%;border-radius:12px;background:#000;max-height:55vh;object-fit:contain}.scanhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.scanhead h3{margin:0}.filelist{display:grid;gap:10px;margin-top:12px}.filecard{border:1px solid var(--line);background:#0e1929;border-radius:14px;padding:13px}.filetop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.filename{font-weight:700;overflow-wrap:anywhere}.filesize{color:var(--muted);font-size:12px}.progress{height:7px;background:#26364d;border-radius:20px;overflow:hidden;margin:10px 0 5px}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .12s}.fileactions{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}.fileactions button,.fileactions a{font-size:12px;padding:8px 11px;border-radius:9px;text-decoration:none}.fileactions a{background:#24533f;color:#c7ffe4;font-weight:700}.drop{border:1px dashed #49617f;border-radius:15px;padding:24px;text-align:center;color:var(--muted);margin-top:14px}.drop.drag{border-color:var(--cyan);background:#17323a}.footer{text-align:center;color:#72849d;font-size:12px;padding:30px 0 0}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;font-size:11px;color:var(--muted);margin:3px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.stat{background:#0e1929;border:1px solid var(--line);border-radius:12px;padding:12px}.stat span{display:block;color:var(--muted);font-size:12px}.stat b{font-size:18px;display:block}.stat small{color:var(--muted);font-size:11px}
 @media(max-width:720px){header{padding:17px 15px}main{padding:12px 15px 42px}.hero{padding:24px 0}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:18px}.choice{flex-direction:column}.choice button{width:100%}.status{font-size:11px}}
 </style>
 </head>
@@ -87,6 +88,15 @@ main{max-width:1100px;margin:0 auto;padding:20px 22px 60px}.hero{text-align:cent
    <div class="note success">Large files are streamed in small chunks instead of being loaded entirely into memory on the sending device. On receiving devices, use the Save File picker when available for better large-file support.</div>
   </article>
   <article class="panel wide">
+   <h2>Network</h2><p class="sub">Live speed of this device. Updates every second.</p>
+   <div class="stats">
+    <div class="stat"><span>⬆ Upload speed</span><b id="upSpd">0 B/s</b><small>Total sent: <i id="txTot" style="font-style:normal">0 B</i></small></div>
+    <div class="stat"><span>⬇ Download speed</span><b id="dnSpd">0 B/s</b><small>Total received: <i id="rxTot" style="font-style:normal">0 B</i></small></div>
+    <div class="stat"><span>Connection type</span><b id="connType">Detecting…</b><small id="connSub">&nbsp;</small></div>
+    <div class="stat"><span>Latency</span><b id="rtt">–</b><small>round trip</small></div>
+   </div>
+  </article>
+  <article class="panel wide">
    <h2>Transfers</h2><label class="sub" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoAccept"> Auto-accept incoming files (skips the Accept prompt and downloads automatically)</label>
    <div id="files" class="filelist"><p class="muted">No transfers yet.</p></div>
   </article>
@@ -109,7 +119,9 @@ const $ = id => document.getElementById(id);
 let wl=null,pc=null, dc=null, role=null, localSignal=null, remoteSignal=null, cameraStream=null, scanLoop=0;
 let receiveQueue=Promise.resolve();
 const pendingReady=new Map(), pendingDone=new Map(), incoming=new Map(), outgoing=new Map();
-const CHUNK=48*1024;
+const PARALLEL=4,HIGH=2*1024*1024;
+let extra=[],tx=0,rx=0,lastTx=0,lastRx=0,poll=0;
+const chunkSize=()=>Math.max(16*1024,Math.min(128*1024,((pc&&pc.sctp&&pc.sctp.maxMessageSize)||65536)-1024));
 const STUN=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}];
 let gathered=[];
 
@@ -124,7 +136,7 @@ function showPair(which){
  if(which==="host"){show("hostOffer");$("pairTitle").textContent="Host connection";$("pairDesc").textContent="Share the offer QR, then scan the client's answer QR."}
  else{$("pairTitle").textContent="Join a connection";$("pairDesc").textContent="Scan or paste the host offer, then show your answer QR."}
 }
-function showTransfers(){if(!wl)navigator.wakeLock?.request("screen").then(l=>{wl=l;l.onrelease=()=>{wl=null}}).catch(()=>{});hide("start");hide("pair");show("transfer");status("Connected",true);renderFiles()}
+function showTransfers(){if(!wl)navigator.wakeLock?.request("screen").then(l=>{wl=l;l.onrelease=()=>{wl=null}}).catch(()=>{});hide("start");hide("pair");show("transfer");status("Connected",true);renderFiles();if(!poll)startNet()}
 function setQR(target,payload){
  const el=$(target);el.innerHTML="";
  try{
@@ -193,28 +205,25 @@ function waitIce(peer){
 }
 function newPeer(){
  if(pc){try{pc.close()}catch(e){}}
- gathered=[];pc=new RTCPeerConnection({iceServers:STUN});
+ extra=[];gathered=[];pc=new RTCPeerConnection({iceServers:STUN});
  pc.onicecandidate=e=>{if(e.candidate&&e.candidate.candidate)gathered.push(e.candidate.candidate)};
  pc.onconnectionstatechange=()=>{
   if(!pc)return;
   if(pc.connectionState==="connected"){if(dc&&dc.readyState==="open")showTransfers()}
   if(["failed","disconnected","closed"].includes(pc.connectionState)){if(pc.connectionState==="failed")status("Connection failed");else if(pc.connectionState==="disconnected")status("Connection interrupted")}
  };
- pc.ondatachannel=e=>{dc=e.channel;configureChannel()};
+ pc.ondatachannel=e=>{if(e.channel.label==="droplink-files"){dc=e.channel;configureChannel(dc,true)}else{extra.push(e.channel);configureChannel(e.channel,false)}};
  return pc;
 }
-function configureChannel(){
- dc.binaryType="arraybuffer";
- dc.bufferedAmountLowThreshold=256*1024;
- dc.onopen=()=>showTransfers();
- dc.onclose=()=>{status("Disconnected");if(!$("transfer").classList.contains("hidden"))show("lost")};
- dc.onerror=()=>status("Transfer channel error");
- dc.onmessage=e=>{receiveQueue=receiveQueue.then(()=>handleFrame(e.data)).catch(error=>console.error(error))};
+function configureChannel(ch,ctrl){
+ ch.binaryType="arraybuffer";ch.bufferedAmountLowThreshold=512*1024;
+ ch.onmessage=e=>{receiveQueue=receiveQueue.then(()=>handleFrame(e.data)).catch(error=>console.error(error))};
+ if(ctrl){ch.onopen=()=>showTransfers();ch.onclose=()=>{status("Disconnected");if(!$("transfer").classList.contains("hidden"))show("lost")};ch.onerror=()=>status("Transfer channel error");if(ch.readyState==="open")showTransfers()}
 }
 async function createHost(){
  try{
   role="host";showPair("host");status("Preparing offer...");
-  const peer=newPeer();dc=peer.createDataChannel("droplink-files",{ordered:true});configureChannel();
+  const peer=newPeer();dc=peer.createDataChannel("droplink-files",{ordered:true});configureChannel(dc,true);for(let i=1;i<PARALLEL;i++){const x=peer.createDataChannel("droplink-data-"+i,{ordered:true});configureChannel(x,false);extra.push(x)}
   const offer=await peer.createOffer();await peer.setLocalDescription(offer);await waitIce(peer);
   localSignal=await encodeSignal("offer",peer.localDescription);
   setQR("offerQR",localSignal);$("copyOffer").onclick=()=>copyText(localSignal);
@@ -290,10 +299,14 @@ function frame(meta,payload){
 }
 function sendMeta(meta){if(!dc||dc.readyState!=="open")throw new Error("Not connected.");dc.send(frame(meta))}
 function waitMap(map,id){return new Promise((resolve,reject)=>{const t=setTimeout(()=>{map.delete(id);reject(new Error("The other device did not respond."))},10*60*1000);map.set(id,value=>{clearTimeout(t);resolve(value)})})}
-function waitBuffered(){
- if(!dc||dc.readyState!=="open")return Promise.reject(new Error("connection lost"));
- if(dc.bufferedAmount<512*1024)return Promise.resolve();
- return new Promise(resolve=>{const done=()=>{dc.removeEventListener("bufferedamountlow",done);resolve()};dc.addEventListener("bufferedamountlow",done,{once:true})});
+const openChans=()=>[dc,...extra].filter(c=>c&&c.readyState==="open");
+async function waitBuffered(){
+ for(;;){
+  const list=openChans();if(!list.length)throw new Error("connection lost");
+  const c=list.reduce((x,y)=>y.bufferedAmount<x.bufferedAmount?y:x);
+  if(c.bufferedAmount<HIGH)return c;
+  await new Promise(res=>{const t=setTimeout(res,100);c.addEventListener("bufferedamountlow",()=>{clearTimeout(t);res()},{once:true})});
+ }
 }
 async function sendFile(file){
  if(!dc||dc.readyState!=="open")return alert("Connect to another device first.");
@@ -303,15 +316,15 @@ async function sendFile(file){
   sendMeta({kind:"file-start",id,name:file.name,size:file.size,mime:file.type||"application/octet-stream",lastModified:file.lastModified});
   if(!(await waitMap(pendingReady,id)))throw new Error("declined by receiver");
   item.state="Sending";renderFiles();
-  let sent=0;
+  let sent=0;const cs=chunkSize();
   while(sent<file.size){if(item.cancelled)throw new Error("cancelled");
-   await waitBuffered();
-   const blob=file.slice(sent,Math.min(sent+CHUNK,file.size));
+   const ch=await waitBuffered();
+   const blob=file.slice(sent,Math.min(sent+cs,file.size));
    const buf=await blob.arrayBuffer();
-   dc.send(frame({kind:"file-chunk",id},new Uint8Array(buf)));
-   sent+=buf.byteLength;item.progress=sent/file.size*100;renderFiles();
+   ch.send(frame({kind:"file-chunk",id,off:sent},new Uint8Array(buf)));
+   tx+=buf.byteLength;sent+=buf.byteLength;item.progress=sent/file.size*100;renderFiles();
   }
-  sendMeta({kind:"file-end",id});item.state="Finishing";renderFiles();
+  sendMeta({kind:"file-end",id,size:file.size});item.state="Finishing";renderFiles();
   if(!(await waitMap(pendingDone,id)))throw new Error("cancelled");item.state="Sent";item.progress=100;renderFiles();
  }catch(e){item.state=item.cancelled?"Cancelled":"Failed: "+e.message;renderFiles();try{sendMeta({kind:"file-cancel",id})}catch(_){}}
 }
@@ -330,22 +343,21 @@ async function handleFrame(data){
  if(meta.kind==="file-chunk"){
   const f=incoming.get(meta.id);if(!f||!f.accepted)return;
   const copy=payload.slice();
-  if(f.writer)await f.writer.write(copy);else f.chunks.push(copy);
-  f.received+=copy.byteLength;f.state="Receiving";renderFiles();return;
+  if(f.writer)await f.writer.write({type:"write",position:meta.off,data:copy});else f.chunks.push([meta.off,copy]);
+  f.received+=copy.byteLength;rx+=copy.byteLength;f.state="Receiving";renderFiles();if(f.ended)await finishFile(f);return;
  }
- if(meta.kind==="file-end"){
-  const f=incoming.get(meta.id);if(!f)return;
-  try{
-   if(f.writer){await f.writer.close();f.state="Saved";f.saved=true}
-   else{
-    const blob=new Blob(f.chunks,{type:f.mime||"application/octet-stream"});f.url=URL.createObjectURL(blob);f.state="Ready to download";f.blob=blob;if($("autoAccept").checked){const a=document.createElement("a");a.href=f.url;a.download=f.name;a.click()}
-   }
-   f.progress=100;sendMeta({kind:"file-complete",id:meta.id});
-  }catch(e){f.state="Save failed: "+e.message}
-  renderFiles();return;
- }
+ if(meta.kind==="file-end"){const f=incoming.get(meta.id);if(!f||!f.accepted)return;f.ended=true;await finishFile(f);return}
  if(meta.kind==="file-complete"){pendingDone.get(meta.id)?.(true);pendingDone.delete(meta.id);return}
  if(meta.kind==="file-cancel"){const f=incoming.get(meta.id);if(f){f.state="Cancelled";f.accepted=false;try{f.writer?.abort()}catch(e){}renderFiles()}const o=outgoing.get(meta.id);if(o){o.cancelled=true;pendingReady.get(meta.id)?.(false);pendingReady.delete(meta.id);pendingDone.get(meta.id)?.(false);pendingDone.delete(meta.id)}return}
+}
+async function finishFile(f){
+ if(f.done||f.received<f.size)return;f.done=true;
+ try{
+  if(f.writer){await f.writer.close();f.state="Saved";f.saved=true}
+  else{const blob=new Blob(f.chunks.sort((x,y)=>x[0]-y[0]).map(x=>x[1]),{type:f.mime||"application/octet-stream"});f.chunks=[];f.url=URL.createObjectURL(blob);f.state="Ready to download";f.blob=blob;if($("autoAccept").checked){const a=document.createElement("a");a.href=f.url;a.download=f.name;a.click()}}
+  f.progress=100;sendMeta({kind:"file-complete",id:f.id});
+ }catch(e){f.state="Save failed: "+e.message}
+ renderFiles();
 }
 async function acceptFile(id,auto){
  const f=incoming.get(id);if(!f)return;
@@ -360,7 +372,9 @@ async function acceptFile(id,auto){
  }catch(e){if(e.name!=="AbortError")alert("Could not prepare file: "+e.message)}
 }
 function cancelTransfer(f){f.state="Cancelled";if(f.direction==="out"){f.cancelled=true;pendingReady.get(f.id)?.(false);pendingReady.delete(f.id)}else{f.accepted=false;try{f.writer?.abort()}catch(e){}}try{sendMeta({kind:"file-cancel",id:f.id})}catch(e){}renderFiles()}
-function renderFiles(){
+let rq=0;
+function renderFiles(){if(rq)return;rq=setTimeout(()=>{rq=0;drawFiles()},80)}
+function drawFiles(){
  const root=$("files");root.innerHTML="";
  const all=[...outgoing.values(),...incoming.values()].sort((a,b)=>(a.created||0)-(b.created||0));
  if(!all.length){root.innerHTML='<p class="muted">No transfers yet.</p>';return}
@@ -385,8 +399,26 @@ function renderFiles(){
   root.append(card);
  }
 }
+function startNet(){clearInterval(poll);lastTx=tx;lastRx=rx;poll=setInterval(netTick,1000);netTick()}
+async function netTick(){
+ const up=tx-lastTx,dn=rx-lastRx;lastTx=tx;lastRx=rx;
+ $("upSpd").textContent=bytes(up)+"/s";$("dnSpd").textContent=bytes(dn)+"/s";$("txTot").textContent=bytes(tx);$("rxTot").textContent=bytes(rx);
+ if(!pc)return;
+ try{
+  const rep=await pc.getStats(),all={};let pair=null;rep.forEach(v=>{all[v.id]=v});
+  rep.forEach(v=>{if(v.type==="transport"&&v.selectedCandidatePairId&&all[v.selectedCandidatePairId])pair=all[v.selectedCandidatePairId]});
+  if(!pair)rep.forEach(v=>{if(v.type==="candidate-pair"&&(v.selected||(v.nominated&&v.state==="succeeded")))pair=v});
+  const l=pair&&all[pair.localCandidateId],r=pair&&all[pair.remoteCandidateId];if(!l||!r)return;
+  const lt=l.candidateType,rt=r.candidateType,relay=lt==="relay"||rt==="relay",lan=lt==="host"&&rt==="host";
+  const net={wifi:"Wi-Fi",ethernet:"Ethernet",cellular:"Mobile data",vpn:"VPN"}[l.networkType]||"";
+  $("connType").textContent=relay?"Relay server":lan?"LAN (same network)":"Internet (direct)";
+  $("connSub").textContent=[(l.protocol||"udp").toUpperCase(),net,openChans().length+" parallel channels"].filter(Boolean).join(" · ");
+  $("rtt").textContent=pair.currentRoundTripTime!=null?Math.round(pair.currentRoundTripTime*1000)+" ms":"–";
+  if(dc&&dc.readyState==="open")status("Connected · "+(relay?"Relay":lan?"LAN":"Internet"),true);
+ }catch(e){}
+}
 function disconnect(){
- stopCamera();if(pc){pc.close();pc=null}dc=null;role=null;localSignal=null;incoming.clear();outgoing.clear();pendingReady.clear();pendingDone.clear();
+ stopCamera();if(pc){pc.close();pc=null}dc=null;extra=[];clearInterval(poll);poll=0;tx=rx=0;role=null;localSignal=null;incoming.clear();outgoing.clear();pendingReady.clear();pendingDone.clear();
  wl?.release();hide("lost");hide("pair");hide("transfer");show("start");status("Not connected");renderFiles();
 }
 $("hostBtn").onclick=createHost;
